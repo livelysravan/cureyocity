@@ -13,14 +13,14 @@
 *{box-sizing:border-box}
 html{height:100%;background:var(--bg);scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;overflow-x:hidden}
-main{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(2rem,6vw,6rem);padding:clamp(1.25rem,3vw,3rem) clamp(2rem,7vw,7rem)}
-.copy{opacity:0;transform:translateY(14px);transition:opacity .9s ease,transform .9s ease}
+main{min-height:100%;padding:0}
+.copy{display:none;opacity:0;transform:translateY(14px);transition:opacity .9s ease,transform .9s ease}
 html.in .copy{opacity:1;transform:none}
 #mark{width:44px;height:auto;display:block;margin-bottom:1.6rem}
 h1{margin:0;font:400 clamp(2.6rem,5.2vw,4.8rem)/1.04 Anton,Impact,"Arial Narrow",sans-serif;letter-spacing:.02em;max-width:12ch}
 h1 em{font-style:normal;color:var(--red)}
 .copy p{margin:1.4rem 0 0;color:var(--mute);max-width:30ch}
-.reel{position:relative;height:min(88vh,920px);aspect-ratio:9/16;border-radius:28px;overflow:hidden;background:#050505;box-shadow:0 0 0 1px rgba(255,255,255,.09)}
+.reel{position:fixed;inset:0;overflow:hidden;background:#050505}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
 video.on{opacity:1}
 #ld{position:fixed;inset:0;z-index:10;background:#000;display:grid;place-items:center;perspective:800px;transition:opacity .8s ease;pointer-events:none}
@@ -29,10 +29,11 @@ video.on{opacity:1}
 .l{position:absolute;inset:0;background:center/contain no-repeat}
 @keyframes spin{from{transform:rotateX(-10deg) rotateY(0)}to{transform:rotateX(-10deg) rotateY(360deg)}}
 @media (prefers-reduced-motion:reduce){#coin{animation:none}}
-@media (max-width:859px){
-  main{display:block;padding:0}
-  .copy{display:none}
-  .reel{position:fixed;inset:0;height:auto;aspect-ratio:auto;border-radius:0;box-shadow:none}
+/* phone (and any narrow, short or portrait window): video fills the screen, nothing else. Laptop layout only for wide landscape windows. */
+@media (min-width:720px) and (min-height:501px) and (min-aspect-ratio:1/1){
+  main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(2rem,6vw,6rem);padding:clamp(1.25rem,3vw,3rem) clamp(2rem,6vw,7rem)}
+  .copy{display:block;min-width:0}
+  .reel{position:relative;inset:auto;height:min(88vh,920px);width:calc(min(88vh,920px)*9/16);border-radius:28px;box-shadow:0 0 0 1px rgba(255,255,255,.09)}
 }
 </style>
 </head>
@@ -57,7 +58,7 @@ $('mark').src=IMG;v.src=VID;v.muted=false;
 // sound on by default; if the browser blocks that, play muted and switch the sound on at the first tap
 const play=()=>v.play().catch(()=>{v.muted=true;return v.play().catch(()=>{})});
 const EV=['click','touchend','keydown'];
-const unmute=()=>{v.muted=false;if(v.paused)v.play().catch(()=>{});EV.forEach(e=>removeEventListener(e,unmute))};
+const unmute=ev=>{if(ev.type==='keydown'&&['Control','Shift','Alt','Meta','Tab','CapsLock'].includes(ev.key))return;v.muted=false;if(v.paused)play();EV.forEach(e=>removeEventListener(e,unmute))};
 EV.forEach(e=>addEventListener(e,unmute));
 play();
 // a coin: 15 stacked copies of the head give it thickness, darker in the middle so the rim reads as an edge
