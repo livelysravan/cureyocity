@@ -54,7 +54,7 @@ video::-webkit-media-controls-play-button{display:none!important;opacity:0!impor
     <p>Keep the curiosity alive. The countdown is on.</p>
   </section>
   <div class="reel" id="reel">
-    <video id="v" autoplay muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
+    <video id="v" muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" x-webkit-airplay="deny"></video>
   </div>
 </main>
 <div id="ld" aria-hidden="true"><div id="coin"></div></div>
@@ -65,7 +65,8 @@ const $=id=>document.getElementById(id);
 const v=$('v'),ld=$('ld'),coin=$('coin');
 $('mark').src=IMG;v.controls=false;v.defaultMuted=true;v.muted=true;v.src=VID;
 let ready=false;
-const play=()=>v.play().catch(()=>{});
+let lastErr='',go=false;
+const play=()=>v.play().catch(e=>{lastErr=e.name});
 // starts muted (the only autoplay every browser allows). The first tap, click or key press turns the sound on;
 // if the browser still refuses, it stays muted and tries again on the next tap.
 const EV=['pointerup','click','touchend','keydown'];
@@ -75,11 +76,11 @@ const unmute=ev=>{
   v.play().then(()=>EV.forEach(e=>removeEventListener(e,unmute))).catch(()=>{v.muted=true;play()});
 };
 EV.forEach(e=>addEventListener(e,unmute));
-play();
 // no play button, ever: if the browser leaves the video paused, keep starting it (muted if it must)
-setInterval(()=>{if(v.paused&&!v.ended)v.play().catch(()=>{if(!v.muted){v.muted=true;v.play().catch(()=>{})}})},600);
-['loadedmetadata','loadeddata','canplay'].forEach(e=>v.addEventListener(e,play));
-addEventListener('pageshow',play);document.addEventListener('visibilitychange',play);
+setInterval(()=>{if(go&&v.paused&&!v.ended)v.play().catch(()=>{if(!v.muted){v.muted=true;v.play().catch(()=>{})}})},600);
+const kick=()=>{if(go)play()};
+['loadedmetadata','loadeddata','canplay'].forEach(e=>v.addEventListener(e,kick));
+addEventListener('pageshow',kick);document.addEventListener('visibilitychange',kick);
 // a coin: 15 stacked copies of the head give it thickness, darker in the middle so the rim reads as an edge
 for(let i=0;i<15;i++){
   const d=document.createElement('div');d.className='l';
@@ -91,9 +92,16 @@ v.addEventListener('playing',()=>v.classList.add('on'));
 v.addEventListener('click',()=>{if(v.paused)v.play().catch(()=>{})});
 ready=v.readyState>=3;const t0=performance.now();
 v.addEventListener('canplay',()=>{ready=true});
-function finish(){v.currentTime=0;if(v.paused)play();ld.classList.add('out');document.documentElement.classList.add('in');setTimeout(()=>ld.remove(),1000)}
+function finish(){go=true;play();ld.classList.add('out');document.documentElement.classList.add('in');setTimeout(()=>ld.remove(),1000)}
 // show at least one full turn, then go as soon as the video is ready
 const iv=setInterval(()=>{const el=performance.now()-t0;if((ready&&el>2600)||el>9000){clearInterval(iv);finish()}},100);
+// add ?debug to the web address to see on screen why the video isn't starting
+if(/[?&]debug/.test(location.search)){
+  const h=document.createElement('pre');
+  h.style.cssText='position:fixed;z-index:99;left:0;top:0;margin:0;padding:8px;background:rgba(0,0,0,.85);color:#0f0;font:11px/1.35 monospace;max-width:100%;white-space:pre-wrap;word-break:break-all;pointer-events:none';
+  document.body.appendChild(h);
+  setInterval(()=>{h.textContent='paused:'+v.paused+' muted:'+v.muted+' time:'+v.currentTime.toFixed(1)+' go:'+go+'\nreadyState:'+v.readyState+' network:'+v.networkState+' error:'+(v.error?v.error.code+' '+v.error.message:'-')+'\nplay() error:'+(lastErr||'-')+'\nfile:'+v.currentSrc+'\n'+navigator.userAgent},300);
+}
 })();
 </script>
 </body>
