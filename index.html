@@ -136,8 +136,11 @@ Promise.all(SRC.map(load)).then(imgs=>{
     uni.size.value=(W<700?1.7:2.4)*renderer.getPixelRatio();
   }
   resize();addEventListener('resize',resize);
-  addEventListener('pointermove',e=>uni.m.value.set(e.clientX-W/2,H/2-e.clientY));
-  addEventListener('pointerup',e=>{if(e.pointerType==='touch')uni.m.value.set(1e5,1e5)});
+  // dots dodge the cursor with a mouse or trackpad only, never on touch
+  if(matchMedia('(hover: hover) and (pointer: fine)').matches){
+    addEventListener('pointermove',e=>{if(e.pointerType==='mouse')uni.m.value.set(e.clientX-W/2,H/2-e.clientY)});
+    document.documentElement.addEventListener('mouseleave',()=>uni.m.value.set(1e5,1e5));
+  }
 
   const slot=document.getElementById('slot'),first=document.querySelector('section');
   const words=[...document.querySelectorAll('li')];
